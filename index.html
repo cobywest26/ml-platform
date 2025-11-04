@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ML Platform - Machine Learning Workbench</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/recharts@2.5.0/dist/Recharts.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        const { LineChart, Line, BarChart, Bar, ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, Cell, ResponsiveContainer } = Recharts;
+
+        // Icons
+        const Upload = () => <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" /></svg>;
+        const Play = () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>;
+        const LogOut = () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>;
+        const User = () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>;
+        const Database = () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" /></svg>;
+        const BarChart3 = () => <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>;
+        const Settings = () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>;
+        const AlertCircle = () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>;
+        const CheckCircle = () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>;
+        const Loader2 = () => <svg className="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>;
+        const Eye = () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>;
+        const Trash2 = () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>;
+
+        // ML Models
+        class LinearRegression {
+            fit(X, y) {
+                const n = X[0].length;
+                this.weights = new Array(n).fill(0);
+                this.bias = 0;
+                for (let e = 0; e < 1000; e++) {
+                    let pred = X.map(r => r.reduce((s, v, i) => s + v * this.weights[i], this.bias));
+                    let err = pred.map((p, i) => p - y[i]);
+                    let gW = new Array(n).fill(0);
+                    X.forEach((r, i) => r.forEach((v, j) => gW[j] += err[i] * v));
+                    gW = gW.map(g => g / X.length);
+                    let gB = err.reduce((a, b) => a + b, 0) / X.length;
+                    this.weights = this.weights.map((w, i) => w - 0.01 * gW[i]);
+                    this.bias -= 0.01 * gB;
+                }
+            }
+            predict(X) {
+                return X.map(r => r.reduce((s, v, i) => s + v * this.weights[i], this.bias));
+            }
+        }
+
+        class LogisticRegression {
+            sigmoid(z) { return z.map(v => 1 / (1 + Math.exp(-v))); }
+            fit(X, y) {
+                const n = X[0].length;
+                this.weights = new Array(n).fill(0);
+                this.bias = 0;
+                for (let e = 0; e < 1000; e++) {
+                    let z = X.map(r => r.reduce((s, v, i) => s + v * this.weights[i], this.bias));
+                    let pred = this.sigmoid(z);
+                    let err = pred.map((p, i) => p - y[i]);
+                    let gW = new Array(n).fill(0);
+                    X.forEach((r, i) => r.forEach((v, j) => gW[j] += err[i] * v));
+                    gW = gW.map(g => g / X.length);
+                    let gB = err.reduce((a, b) => a + b, 0) / X.length;
+                    this.weights = this.weights.map((w, i) => w - 0.01 * gW[i]);
+                    this.bias -= 0.01 * gB;
+                }
+            }
+            predict(X) {
+                let z = X.map(r => r.reduce((s, v, i) => s + v * this.weights[i], this.bias));
+                return this.sigmoid(z);
+            }
+            predictClass(X) { return this.predict(X).map(p => p >= 0.5 ? 1 : 0); }
+        }
+
+        class DecisionTree {
+            constructor(maxDepth = 5) { this.maxDepth = maxDepth; }
+            gini(y) {
+                const c = {};
+                y.forEach(l => c[l] = (c[l] || 0) + 1);
+                let imp = 1;
+                Object.values(c).forEach(cnt => imp -= Math.pow(cnt / y.length, 2));
+                return imp;
+            }
+            findSplit(X, y) {
+                let best = { gini: Infinity, feat: null, thresh: null };
+                for (let f = 0; f < X[0].length; f++) {
+                    const vals = [...new Set(X.map(r => r[f]))].sort((a, b) => a - b);
+                    for (let i = 0; i < vals.length - 1; i++) {
+                        const t = (vals[i] + vals[i + 1]) / 2;
+                        const lIdx = X.map((r, idx) => r[f] <= t ? idx : -1).filter(idx => idx !== -1);
+                        const rIdx = X.map((r, idx) => r[f] > t ? idx : -1).filter(idx => idx !== -1);
+                        if (lIdx.length === 0 || rIdx.length === 0) continue;
+                        const g = (lIdx.length / y.length) * this.gini(lIdx.map(i => y[i])) + (rIdx.length / y.length) * this.gini(rIdx.map(i => y[i]));
+                        if (g < best.gini) best = { gini: g, feat: f, thresh: t };
+                    }
+                }
+                return best;
+            }
+            build(X, y, depth = 0) {
+                if (depth >= this.maxDepth || y.length < 2 || new Set(y).size === 1) {
+                    const c = {};
+                    y.forEach(l => c[l] = (c[l] || 0) + 1);
+                    return { leaf: true, pred: Object.keys(c).reduce((a, b) => c[a] > c[b] ? a : b) };
+                }
+                const s = this.findSplit(X, y);
+                if (s.feat === null) {
+                    const c = {};
+                    y.forEach(l => c[l] = (c[l] || 0) + 1);
+                    return { leaf: true, pred: Object.keys(c).reduce((a, b) => c[a] > c[b] ? a : b) };
+                }
+                const lIdx = X.map((r, idx) => r[s.feat] <= s.thresh ? idx : -1).filter(idx => idx !== -1);
+                const rIdx = X.map((r, idx) => r[s.feat] > s.thresh ? idx : -1).filter(idx => idx !== -1);
+                return {
+                    leaf: false,
+                    feat: s.feat,
+                    thresh: s.thresh,
+                    left: this.build(lIdx.map(i => X[i]), lIdx.map(i => y[i]), depth + 1),
+                    right: this.build(rIdx.map(i => X[i]), rIdx.map(i => y[i]), depth + 1)
+                };
+            }
+            fit(X, y) { this.tree = this.build(X, y); }
+            predictOne(x, node = this.tree) {
+                if (node.leaf) return parseFloat(node.pred);
+                return x[node.feat] <= node.thresh ? this.predictOne(x, node.left) : this.predictOne(x, node.right);
+            }
+            predict(X) { return X.map(x => this.predictOne(x)); }
+        }
+
+        class RandomForest {
+            constructor(nTrees = 10, maxDepth = 5) {
+                this.nTrees = nTrees;
+                this.maxDepth = maxDepth;
+                this.trees = [];
+            }
+            bootstrap(X, y) {
+                const n = X.length;
+                const idx = Array.from({ length: n }, () => Math.floor(Math.random() * n));
+                return { X: idx.map(i => X[i]), y: idx.map(i => y[i]) };
+            }
+            fit(X, y) {
+                this.trees = [];
+                for (let i = 0; i < this.nTrees; i++) {
+                    const { X: bX, y: bY } = this.bootstrap(X, y);
+                    const tree = new DecisionTree(this.maxDepth);
+                    tree.fit(bX, bY);
+                    this.trees.push(tree);
+                }
+            }
+            predict(X) {
+                const preds = this.trees.map(t => t.predict(X));
+                return X.map((_, i) => preds.map(p => p[i]).reduce((a, b) => a + b, 0) / preds.length);
+            }
+            predictClass(X) { return this.predict(X).map(p => p >= 0.5 ? 1 : 0); }
+        }
+
+        class SimpleSVM {
+            constructor(C = 1.0) { this.C = C; }
+            fit(X, y) {
+                const n = X[0].length;
+                this.weights = new Array(n).fill(0);
+                this.bias = 0;
+                const yC = y.map(l => l === 0 ? -1 : 1);
+                for (let e = 0; e < 1000; e++) {
+                    for (let i = 0; i < X.length; i++) {
+                        const cond = yC[i] * (X[i].reduce((s, v, idx) => s + v * this.weights[idx], this.bias));
+                        if (cond < 1) {
+                            this.weights = this.weights.map((w, idx) => w - 0.001 * (w - this.C * yC[i] * X[i][idx]));
+                            this.bias -= 0.001 * (-this.C * yC[i]);
+                        } else {
+                            this.weights = this.weights.map(w => w - 0.001 * w);
+                        }
+                    }
+                }
+            }
+            predict(X) {
+                return X.map(r => r.reduce((s, v, i) => s + v * this.weights[i], this.bias) >= 0 ? 1 : 0);
+            }
+            predictProba(X) {
+                return X.map(r => {
+                    const sc = r.reduce((s, v, i) => s + v * this.weights[i], this.bias);
+                    return 1 / (1 + Math.exp(-sc));
+                });
+            }
+        }
+
+        class SimpleNeuralNetwork {
+            constructor(layers = [10, 5, 1], lr = 0.01, epochs = 100) {
+                this.layers = layers;
+                this.lr = lr;
+                this.epochs = epochs;
+            }
+            sigmoid(x) { return 1 / (1 + Math.exp(-Math.max(-100, Math.min(100, x)))); }
+            sigmoidDeriv(x) { return x * (1 - x); }
+            init(inputSize) {
+                this.weights = [];
+                this.biases = [];
+                let prev = inputSize;
+                this.layers.forEach(size => {
+                    this.weights.push(Array.from({ length: prev }, () => Array.from({ length: size }, () => (Math.random() - 0.5) * 0.5)));
+                    this.biases.push(Array.from({ length: size }, () => 0));
+                    prev = size;
+                });
+            }
+            forward(x) {
+                let act = x;
+                const acts = [x];
+                this.weights.forEach((w, i) => {
+                    const z = Array.from({ length: w[0].length }, (_, j) => {
+                        let s = this.biases[i][j];
+                        act.forEach((a, k) => s += a * w[k][j]);
+                        return s;
+                    });
+                    act = z.map(v => this.sigmoid(v));
+                    acts.push(act);
+                });
+                return acts;
+            }
+            fit(X, y) {
+                if (X.length === 0) return;
+                this.init(X[0].length);
+                for (let e = 0; e < this.epochs; e++) {
+                    X.forEach((x, i) => {
+                        const acts = this.forward(x);
+                        const out = acts[acts.length - 1];
+                        let delta = out.map((o, idx) => (y[i] - o) * this.sigmoidDeriv(o));
+                        for (let l = this.weights.length - 1; l >= 0; l--) {
+                            const prevAct = acts[l];
+                            this.weights[l].forEach((w, j) => w.forEach((_, k) => {
+                                this.weights[l][j][k] += this.lr * delta[k] * prevAct[j];
+                            }));
+                            this.biases[l].forEach((_, k) => this.biases[l][k] += this.lr * delta[k]);
+                            if (l > 0) {
+                                delta = Array.from({ length: this.weights[l].length }, (_, j) => {
+                                    let s = 0;
+                                    delta.forEach((d, k) => s += d * this.weights[l][j][k]);
+                                    return s * this.sigmoidDeriv(prevAct[j]);
+                                });
+                            }
+                        }
+                    });
+                }
+            }
+            predict(X) { return X.map(x => this.forward(x)[this.layers.length][0]); }
+            predictClass(X) { return this.predict(X).map(p => p >= 0.5 ? 1 : 0); }
+        }
+
+        // Data utilities
+        const preprocessData = (data, config) => {
+            let processed = [...data];
+            if (config.handleMissing) {
+                processed = processed.map(row => {
+                    const newRow = { ...row };
+                    Object.keys(newRow).forEach(key => {
+                        if (newRow[key] === null || newRow[key] === undefined || newRow[key] === '') {
+                            if (config.missingStrategy === 'mean') {
+                                const vals = data.map(r => r[key]).filter(v => v !== null && v !== undefined && v !== '');
+                                const nums = vals.filter(v => !isNaN(parseFloat(v)));
+                                if (nums.length > 0) newRow[key] = nums.reduce((a, b) => parseFloat(a) + parseFloat(b), 0) / nums.length;
+                            }
+                        }
+                    });
+                    return newRow;
+                });
+            }
+            if (config.normalize && config.featureColumns) {
+                const stats = {};
+                config.featureColumns.forEach(col => {
+                    const vals = processed.map(r => parseFloat(r[col])).filter(v => !isNaN(v));
+                    stats[col] = {
+                        mean: vals.reduce((a, b) => a + b, 0) / vals.length,
+                        std: Math.sqrt(vals.reduce((a, b) => a + Math.pow(b - (vals.reduce((x, y) => x + y, 0) / vals.length), 2), 0) / vals.length)
+                    };
+                });
+                processed = processed.map(row => {
+                    const newRow = { ...row };
+                    config.featureColumns.forEach(col => {
+                        const val = parseFloat(row[col]);
+                        if (!isNaN(val)) newRow[col] = (val - stats[col].mean) / stats[col].std;
+                    });
+                    return newRow;
+                });
+            }
+            return processed;
+        };
+
+        const splitData = (data, trainRatio, valRatio, seed = 42) => {
+            const shuffled = [...data];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(((seed + i) * 9301 + 49297) % 233280 / 233280 * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            const trainSize = Math.floor(data.length * trainRatio);
+            const valSize = Math.floor(data.length * valRatio);
+            return {
+                train: shuffled.slice(0, trainSize),
+                val: shuffled.slice(trainSize, trainSize + valSize),
+                test: shuffled.slice(trainSize + valSize)
+            };
+        };
+
+        const calculateMetrics = (yTrue, yPred, yProba = null, taskType = 'classification') => {
+            if (taskType === 'classification') {
+                const tp = yTrue.reduce((s, v, i) => s + (v === 1 && yPred[i] === 1 ? 1 : 0), 0);
+                const tn = yTrue.reduce((s, v, i) => s + (v === 0 && yPred[i] === 0 ? 1 : 0), 0);
+                const fp = yTrue.reduce((s, v, i) => s + (v === 0 && yPred[i] === 1 ? 1 : 0), 0);
+                const fn = yTrue.reduce((s, v, i) => s + (v === 1 && yPred[i] === 0 ? 1 : 0), 0);
+                const acc = (tp + tn) / (tp + tn + fp + fn);
+                const prec = tp / (tp + fp) || 0;
+                const rec = tp / (tp + fn) || 0;
+                const f1 = 2 * (prec * rec) / (prec + rec) || 0;
+                let rocAuc = 0;
+                let rocCurve = [];
+                if (yProba) {
+                    const sorted = yTrue.map((l, i) => ({ l, p: yProba[i] })).sort((a, b) => b.p - a.p);
+                    let tpr = 0, fpr = 0;
+                    const pos = yTrue.filter(y => y === 1).length;
+                    const neg = yTrue.length - pos;
+                    rocCurve.push({ fpr: 0, tpr: 0 });
+                    sorted.forEach(s => {
+                        if (s.l === 1) tpr += 1 / pos;
+                        else fpr += 1 / neg;
+                        rocCurve.push({ fpr, tpr });
+                    });
+                    for (let i = 1; i < rocCurve.length; i++) {
+                        rocAuc += (rocCurve[i].fpr - rocCurve[i - 1].fpr) * rocCurve[i].tpr;
+                    }
+                }
+                return { accuracy: acc, precision: prec, recall: rec, f1, rocAuc, rocCurve, confusionMatrix: { tp, tn, fp, fn } };
+            } else {
+                const mse = yTrue.reduce((s, v, i) => s + Math.pow(v - yPred[i], 2), 0) / yTrue.length;
+                const mae = yTrue.reduce((s, v, i) => s + Math.abs(v - yPred[i]), 0) / yTrue.length;
+                const yMean = yTrue.reduce((a, b) => a + b, 0) / yTrue.length;
+                const ssTot = yTrue.reduce((s, v) => s + Math.pow(v - yMean, 2), 0);
+                const ssRes = yTrue.reduce((s, v, i) => s + Math.pow(v - yPred[i], 2), 0);
+                const r2 = 1 - (ssRes / ssTot);
+                return { mse, mae, r2, rmse: Math.sqrt(mse) };
+            }
+        };
+
+        // Auth Screen
+        const AuthScreen = ({ onLogin }) => {
+            const [isLogin, setIsLogin] = useState(true);
+            const [username, setUsername] = useState('');
+            const [password, setPassword] = useState('');
+            const [error, setError] = useState('');
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                setError('');
+                if (!username || !password) {
+                    setError('Please fill in all fields');
+                    return;
+                }
+                const users = JSON.parse(localStorage.getItem('ml_users') || '{}');
+                if (isLogin) {
+                    if (users[username] && users[username] === password) {
+                        onLogin(username);
+                    } else {
+                        setError('Invalid credentials');
+                    }
+                } else {
+                    if (users[username]) {
+                        setError('Username already exists');
+                    } else {
+                        users[username] = password;
+                        localStorage.setItem('ml_users', JSON.stringify(users));
+                        onLogin(username);
+                    }
+                }
+            };
+
+            return (
+                <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+                    <div className="bg-white rounded-lg shadow-xl p-8 w-full max-w-md">
+                        <div className="text-center mb-8">
+                            <div className="inline-flex items-center justify-center w-16 h-16 bg-indigo-600 rounded-full mb-4 text-white">
+                                <BarChart3 />
+                            </div>
+                            <h1 className="text-3xl font-bold text-gray-900">ML Platform</h1>
+                            <p className="text-gray-600 mt-2">Build, train, and compare ML models</p>
+                        </div>
+                        <form onSubmit={handleSubmit} className="space-y-4">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">Username</label>
+                                <input type="text" value={username} onChange={(e) => setUsername(e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" placeholder="Enter username" />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" placeholder="Enter password" />
+                            </div>
+                            {error && (
+                                <div className="flex items-center gap-2 text-red-600 text-sm bg-red-50 p-3 rounded-lg">
+                                    <AlertCircle />
+                                    {error}
+                                </div>
+                            )}
+                            <button type="submit" className="w-full bg-indigo-600 text-white py-2 rounded-lg hover:bg-indigo-700 transition-colors font-medium">
+                                {isLogin ? 'Login' : 'Sign Up'}
+                            </button>
+                        </form>
+                        <div className="mt-4 text-center">
+                            <button onClick={() => { setIsLogin(!isLogin); setError(''); }} className="text-indigo-600 hover:text-indigo-700 text-sm">
+                                {isLogin ? "Don't have an account? Sign up" : 'Already have an account? Login'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // Model Selector
+        const ModelSelector = ({ models, setModels, taskType }) => {
+            const [selectedType, setSelectedType] = useState('');
+            const [modelConfig, setModelConfig] = useState({});
+
+            const modelTypes = taskType === 'classification' ? [
+                { value: 'logistic', label: 'Logistic Regression', params: [] },
+                { value: 'tree', label: 'Decision Tree', params: ['maxDepth'] },
+                { value: 'forest', label: 'Random Forest', params: ['nTrees', 'maxDepth'] },
+                { value: 'svm', label: 'Support Vector Machine', params: ['C'] },
+                { value: 'nn', label: 'Neural Network', params: ['layers', 'learningRate', 'epochs'] }
+            ] : [
+                { value: 'linear', label: 'Linear Regression', params: [] },
+                { value: 'tree', label: 'Decision Tree', params: ['maxDepth'] },
+                { value: 'forest', label: 'Random Forest', params: ['nTrees', 'maxDepth'] },
+                { value: 'nn', label: 'Neural Network', params: ['layers', 'learningRate', 'epochs'] }
+            ];
+
+            const addModel = () => {
+                if (!selectedType) return;
+                const modelType = modelTypes.find(m => m.value === selectedType);
+                const newModel = {
+                    type: selectedType,
+                    name: `${modelType.label} ${models.filter(m => m.type === selectedType).length + 1}`,
+                    ...modelConfig
+                };
+                setModels([...models, newModel]);
+                setSelectedType('');
+                setModelConfig({});
+            };
+
+            return (
+                <div className="space-y-4">
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Select Model Type</label>
+                        <select value={selectedType} onChange={(e) => { setSelectedType(e.target.value); setModelConfig({}); }} className="w-full px-4 py-2 border rounded-lg">
+                            <option value="">-- Choose Model --</option>
+                            {modelTypes.map(type => <option key={type.value} value={type.value}>{type.label}</option>)}
+                        </select>
+                    </div>
+                    {selectedType && (
+                        <div className="space-y-3 p-4 bg-gray-50 rounded-lg">
+                            {modelTypes.find(m => m.value === selectedType)?.params.map(param => (
+                                <div key={param}>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        {param === 'maxDepth' && 'Max Depth'}
+                                        {param === 'nTrees' && 'Number of Trees'}
+                                        {param === 'C' && 'Regularization (C)'}
+                                        {param === 'learningRate' && 'Learning Rate'}
+                                        {param === 'epochs' && 'Epochs'}
+                                        {param === 'layers' && 'Network Layers (comma-separated)'}
+                                    </label>
+                                    {param === 'layers' ? (
+                                        <input type="text" placeholder="e.g., 10,5,1" value={modelConfig[param] || ''} onChange={(e) => {
+                                            const layers = e.target.value.split(',').map(n => parseInt(n.trim())).filter(n => !isNaN(n));
+                                            setModelConfig({ ...modelConfig, [param]: layers });
+                                        }} className="w-full px-3 py-2 border rounded-lg" />
+                                    ) : (
+                                        <input type="number" step={param === 'learningRate' || param === 'C' ? '0.01' : '1'} value={modelConfig[param] || ''} onChange={(e) => setModelConfig({
+                                            ...modelConfig,
+                                            [param]: param === 'learningRate' || param === 'C' ? parseFloat(e.target.value) : parseInt(e.target.value)
+                                        })} className="w-full px-3 py-2 border rounded-lg" />
+                                    )}
+                                </div>
+                            ))}
+                            <button onClick={addModel} className="w-full bg-indigo-600 text-white py-2 rounded-lg hover:bg-indigo-700">Add Model</button>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // Results View
+        const ResultsView = ({ results, taskType }) => {
+            const [selectedResult, setSelectedResult] = useState(null);
+            if (results.length === 0) {
+                return <div className="bg-white rounded-lg shadow-sm p-6 text-center text-gray-500">No results yet. Please train some models first.</div>;
+            }
+            const sorted = [...results].sort((a, b) => taskType === 'classification' ? (b.metrics.accuracy || 0) - (a.metrics.accuracy || 0) : (a.metrics.mse || Infinity) - (b.metrics.mse || Infinity));
+            return (
+                <div className="space-y-6">
+                    <div className="bg-white rounded-lg shadow-sm p-6">
+                        <h2 className="text-xl font-semibold text-gray-900 mb-4">Model Leaderboard</h2>
+                        <div className="overflow-x-auto">
+                            <table className="min-w-full">
+                                <thead className="bg-gray-50">
+                                    <tr>
+                                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase">Rank</th>
+                                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase">Model</th>
+                                        {taskType === 'classification' ? (
+                                            <>
+                                                <th className="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase">Accuracy</th>
+                                                <th className="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase">F1</th>
+                                                <th className="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase">ROC-AUC</th>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <th className="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase">MSE</th>
+                                                <th className="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase">R²</th>
+                                            </>
+                                        )}
+                                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase">Time</th>
+                                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="bg-white divide-y divide-gray-200">
+                                    {sorted.map((r, i) => (
+                                        <tr key={r.id} className={i === 0 ? 'bg-yellow-50' : ''}>
+                                            <td className="px-4 py-3 text-sm">{i === 0 ? '🏆' : i + 1}</td>
+                                            <td className="px-4 py-3 text-sm font-medium">{r.modelName}</td>
+                                            {taskType === 'classification' ? (
+                                                <>
+                                                    <td className="px-4 py-3 text-sm">{(r.metrics.accuracy * 100).toFixed(2)}%</td>
+                                                    <td className="px-4 py-3 text-sm">{(r.metrics.f1 * 100).toFixed(2)}%</td>
+                                                    <td className="px-4 py-3 text-sm">{r.metrics.rocAuc.toFixed(4)}</td>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <td className="px-4 py-3 text-sm">{r.metrics.mse.toFixed(4)}</td>
+                                                    <td className="px-4 py-3 text-sm">{r.metrics.r2.toFixed(4)}</td>
+                                                </>
+                                            )}
+                                            <td className="px-4 py-3 text-sm">{r.trainTime}ms</td>
+                                            <td className="px-4 py-3 text-sm">
+                                                <button onClick={() => setSelectedResult(r)} className="text-indigo-600 hover:text-indigo-700 flex items-center gap-1">
+                                                    <Eye /> View
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    {selectedResult && (
+                        <div className="bg-white rounded-lg shadow-sm p-6">
+                            <div className="flex items-center justify-between mb-4">
+                                <h2 className="text-xl font-semibold">{selectedResult.modelName}</h2>
+                                <button onClick={() => setSelectedResult(null)} className="text-gray-600">Close</button>
+                            </div>
+                            {taskType === 'classification' && selectedResult.metrics.rocCurve && (
+                                <div>
+                                    <h3 className="font-medium mb-3">ROC Curve</h3>
+                                    <ResponsiveContainer width="100%" height={300}>
+                                        <LineChart data={selectedResult.metrics.rocCurve}>
+                                            <CartesianGrid strokeDasharray="3 3" />
+                                            <XAxis dataKey="fpr" label={{ value: 'FPR', position: 'insideBottom', offset: -5 }} />
+                                            <YAxis label={{ value: 'TPR', angle: -90, position: 'insideLeft' }} />
+                                            <Tooltip />
+                                            <Line type="monotone" dataKey="tpr" stroke="#4f46e5" strokeWidth={2} dot={false} />
+                                        </LineChart>
+                                    </ResponsiveContainer>
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // Main App
+        function MLPlatform() {
+            const [user, setUser] = useState(null);
+            const [activeTab, setActiveTab] = useState('upload');
+            const [dataset, setDataset] = useState(null);
+            const [processedData, setProcessedData] = useState(null);
+            const [columns, setColumns] = useState([]);
+            const [featureColumns, setFeatureColumns] = useState([]);
+            const [targetColumn, setTargetColumn] = useState('');
+            const [taskType, setTaskType] = useState('classification');
+            const [splitConfig, setSplitConfig] = useState({ train: 0.7, val: 0.15, test: 0.15 });
+            const [preprocessConfig, setPreprocessConfig] = useState({ handleMissing: true, missingStrategy: 'mean', normalize: false });
+            const [models, setModels] = useState([]);
+            const [training, setTraining] = useState(false);
+            const [results, setResults] = useState([]);
+            const [error, setError] = useState('');
+            const [success, setSuccess] = useState('');
+
+            useEffect(() => {
+                const savedUser = localStorage.getItem('ml_current_user');
+                if (savedUser) setUser(savedUser);
+            }, []);
+
+            const handleLogin = (username) => {
+                setUser(username);
+                localStorage.setItem('ml_current_user', username);
+            };
+
+            const handleLogout = () => {
+                setUser(null);
+                localStorage.removeItem('ml_current_user');
+            };
+
+            const handleFileUpload = async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                setError('');
+                setSuccess('');
+                try {
+                    const fileName = file.name.toLowerCase();
+                    let data = null;
+                    if (fileName.endsWith('.csv') || fileName.endsWith('.txt')) {
+                        const text = await file.text();
+                        const parsed = Papa.parse(text, { header: true, dynamicTyping: true, skipEmptyLines: true });
+                        data = parsed.data;
+                    } else if (fileName.endsWith('.xlsx') || fileName.endsWith('.xls')) {
+                        const arrayBuffer = await file.arrayBuffer();
+                        const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+                        const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                        data = XLSX.utils.sheet_to_json(worksheet);
+                    } else {
+                        throw new Error('Unsupported file format');
+                    }
+                    if (!data || data.length === 0) throw new Error('File is empty');
+                    const cols = Object.keys(data[0]).map(k => k.trim());
+                    setDataset(data);
+                    setColumns(cols);
+                    setFeatureColumns(cols.slice(0, -1));
+                    setTargetColumn(cols[cols.length - 1]);
+                    setSuccess(`Loaded ${data.length} rows`);
+                    setActiveTab('preprocess');
+                } catch (err) {
+                    setError(err.message);
+                }
+            };
+
+            const handlePreprocess = () => {
+                if (!dataset) {
+                    setError('Please upload a dataset first');
+                    return;
+                }
+                setError('');
+                try {
+                    const processed = preprocessData(dataset, { ...preprocessConfig, featureColumns });
+                    setProcessedData(processed);
+                    setSuccess(`Preprocessed ${processed.length} samples`);
+                    setActiveTab('model');
+                } catch (err) {
+                    setError('Preprocessing failed: ' + err.message);
+                }
+            };
+
+            const handleTrain = async () => {
+                if (!processedData) {
+                    setError('Please preprocess data first');
+                    return;
+                }
+                if (models.length === 0) {
+                    setError('Please select at least one model');
+                    return;
+                }
+                setTraining(true);
+                setError('');
+                try {
+                    const splits = splitData(processedData, splitConfig.train, splitConfig.val, 42);
+                    const prepareData = (data) => ({
+                        X: data.map(row => featureColumns.map(col => parseFloat(row[col]) || 0)),
+                        y: data.map(row => parseFloat(row[targetColumn]) || 0)
+                    });
+                    const trainData = prepareData(splits.train);
+                    const testData = prepareData(splits.test);
+                    const newResults = [];
+                    for (const modelConfig of models) {
+                        let model;
+                        const startTime = Date.now();
+                        switch (modelConfig.type) {
+                            case 'linear': model = new LinearRegression(); model.fit(trainData.X, trainData.y); break;
+                            case 'logistic': model = new LogisticRegression(); model.fit(trainData.X, trainData.y); break;
+                            case 'tree': model = new DecisionTree(modelConfig.maxDepth || 5); model.fit(trainData.X, trainData.y); break;
+                            case 'forest': model = new RandomForest(modelConfig.nTrees || 10, modelConfig.maxDepth || 5); model.fit(trainData.X, trainData.y); break;
+                            case 'svm': model = new SimpleSVM(modelConfig.C || 1.0); model.fit(trainData.X, trainData.y); break;
+                            case 'nn': model = new SimpleNeuralNetwork(modelConfig.layers || [10, 5, 1], modelConfig.learningRate || 0.01, modelConfig.epochs || 100); model.fit(trainData.X, trainData.y); break;
+                        }
+                        const trainTime = Date.now() - startTime;
+                        let predictions, probabilities;
+                        if (taskType === 'classification') {
+                            if (model.predictClass) {
+                                predictions = model.predictClass(testData.X);
+                                probabilities = model.predict ? model.predict(testData.X) : null;
+                            } else if (model.predictProba) {
+                                probabilities = model.predictProba(testData.X);
+                                predictions = probabilities.map(p => p >= 0.5 ? 1 : 0);
+                            } else {
+                                predictions = model.predict(testData.X).map(p => p >= 0.5 ? 1 : 0);
+                                probabilities = model.predict(testData.X);
+                            }
+                        } else {
+                            predictions = model.predict(testData.X);
+                        }
+                        const metrics = calculateMetrics(testData.y, predictions, probabilities, taskType);
+                        newResults.push({
+                            id: Date.now() + Math.random(),
+                            modelName: modelConfig.name,
+                            metrics,
+                            trainTime,
+                            predictions,
+                            actualValues: testData.y
+                        });
+                        await new Promise(resolve => setTimeout(resolve, 100));
+                    }
+                    setResults(newResults);
+                    setSuccess(`Trained ${models.length} model(s)`);
+                    setActiveTab('results');
+                } catch (err) {
+                    setError('Training failed: ' + err.message);
+                } finally {
+                    setTraining(false);
+                }
+            };
+
+            if (!user) return <AuthScreen onLogin={handleLogin} />;
+
+            return (
+                <div className="min-h-screen bg-gray-50">
+                    <div className="bg-white shadow-sm border-b">
+                        <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                                <div className="text-indigo-600"><BarChart3 /></div>
+                                <div>
+                                    <h1 className="text-2xl font-bold">ML Platform</h1>
+                                    <p className="text-sm text-gray-600">Machine Learning Workbench</p>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-4">
+                                <div className="flex items-center gap-2 text-sm"><User /><span>{user}</span></div>
+                                <button onClick={handleLogout} className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100 rounded-lg"><LogOut /> Logout</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="bg-white border-b">
+                        <div className="max-w-7xl mx-auto px-4">
+                            <div className="flex gap-1">
+                                {[
+                                    { id: 'upload', label: 'Upload', icon: Upload },
+                                    { id: 'preprocess', label: 'Preprocess', icon: Settings },
+                                    { id: 'model', label: 'Models', icon: Database },
+                                    { id: 'results', label: 'Results', icon: BarChart3 }
+                                ].map(tab => (
+                                    <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`flex items-center gap-2 px-6 py-3 border-b-2 ${activeTab === tab.id ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-600'}`}>
+                                        <tab.icon />{tab.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                    <div className="max-w-7xl mx-auto px-4 py-6">
+                        {error && (
+                            <div className="mb-4 bg-red-50 border border-red-200 rounded-lg p-4 flex items-start gap-3">
+                                <AlertCircle />
+                                <div className="flex-1">
+                                    <h3 className="font-medium text-red-900">Error</h3>
+                                    <p className="text-sm text-red-700">{error}</p>
+                                </div>
+                                <button onClick={() => setError('')} className="text-red-600">×</button>
+                            </div>
+                        )}
+                        {success && (
+                            <div className="mb-4 bg-green-50 border border-green-200 rounded-lg p-4 flex items-start gap-3">
+                                <CheckCircle />
+                                <div className="flex-1"><p className="text-sm text-green-700">{success}</p></div>
+                                <button onClick={() => setSuccess('')} className="text-green-600">×</button>
+                            </div>
+                        )}
+                        {activeTab === 'upload' && (
+                            <div className="bg-white rounded-lg shadow-sm p-6">
+                                <h2 className="text-xl font-semibold mb-4">Upload Dataset</h2>
+                                <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
+                                    <div className="text-gray-400 mx-auto mb-4 flex justify-center"><Upload /></div>
+                                    <label className="cursor-pointer">
+                                        <span className="text-indigo-600 font-medium">Choose a file</span>
+                                        <input type="file" accept=".csv,.txt,.xlsx,.xls" onChange={handleFileUpload} className="hidden" />
+                                    </label>
+                                    <p className="text-sm text-gray-500 mt-2">Supported: .csv, .txt, .xlsx, .xls</p>
+                                </div>
+                                {dataset && (
+                                    <div className="mt-6">
+                                        <h3 className="font-medium mb-3">Preview</h3>
+                                        <div className="overflow-x-auto border rounded-lg">
+                                            <table className="min-w-full divide-y divide-gray-200">
+                                                <thead className="bg-gray-50">
+                                                    <tr>{columns.map(col => <th key={col} className="px-4 py-2 text-left text-xs font-medium text-gray-700 uppercase">{col}</th>)}</tr>
+                                                </thead>
+                                                <tbody className="bg-white divide-y divide-gray-200">
+                                                    {dataset.slice(0, 5).map((row, i) => <tr key={i}>{columns.map(col => <td key={col} className="px-4 py-2 text-sm">{String(row[col])}</td>)}</tr>)}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <p className="text-sm text-gray-600 mt-2">Showing 5 of {dataset.length} rows</p>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                        {activeTab === 'preprocess' && (
+                            <div className="bg-white rounded-lg shadow-sm p-6">
+                                <h2 className="text-xl font-semibold mb-4">Preprocessing</h2>
+                                {!dataset ? <div className="text-center py-8 text-gray-500">Upload a dataset first</div> : (
+                                    <div className="space-y-6">
+                                        <div>
+                                            <label className="block text-sm font-medium mb-2">Feature Columns</label>
+                                            <div className="grid grid-cols-3 gap-2">
+                                                {columns.map(col => (
+                                                    <label key={col} className="flex items-center gap-2 p-2 border rounded">
+                                                        <input type="checkbox" checked={featureColumns.includes(col)} onChange={(e) => {
+                                                            if (e.target.checked) setFeatureColumns([...featureColumns, col]);
+                                                            else setFeatureColumns(featureColumns.filter(c => c !== col));
+                                                        }} className="rounded" />
+                                                        <span className="text-sm">{col}</span>
+                                                    </label>
+                                                ))}
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label className="block text-sm font-medium mb-2">Target Column</label>
+                                            <select value={targetColumn} onChange={(e) => setTargetColumn(e.target.value)} className="w-full px-4 py-2 border rounded-lg">
+                                                <option value="">-- Select --</option>
+                                                {columns.map(col => <option key={col} value={col}>{col}</option>)}
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label className="block text-sm font-medium mb-2">Task Type</label>
+                                            <div className="flex gap-4">
+                                                <label className="flex items-center gap-2">
+                                                    <input type="radio" value="classification" checked={taskType === 'classification'} onChange={(e) => setTaskType(e.target.value)} />
+                                                    <span>Classification</span>
+                                                </label>
+                                                <label className="flex items-center gap-2">
+                                                    <input type="radio" value="regression" checked={taskType === 'regression'} onChange={(e) => setTaskType(e.target.value)} />
+                                                    <span>Regression</span>
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label className="flex items-center gap-2 mb-2">
+                                                <input type="checkbox" checked={preprocessConfig.normalize} onChange={(e) => setPreprocessConfig({ ...preprocessConfig, normalize: e.target.checked })} className="rounded" />
+                                                <span className="text-sm font-medium">Normalize Features</span>
+                                            </label>
+                                        </div>
+                                        <button onClick={handlePreprocess} className="w-full bg-indigo-600 text-white py-3 rounded-lg hover:bg-indigo-700 font-medium">Preprocess Data</button>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                        {activeTab === 'model' && (
+                            <div className="bg-white rounded-lg shadow-sm p-6">
+                                <h2 className="text-xl font-semibold mb-4">Select Models</h2>
+                                {!processedData ? <div className="text-center py-8 text-gray-500">Preprocess data first</div> : (
+                                    <div className="space-y-6">
+                                        <ModelSelector models={models} setModels={setModels} taskType={taskType} />
+                                        {models.length > 0 && (
+                                            <div className="border-t pt-4">
+                                                <h3 className="font-medium mb-3">Selected ({models.length})</h3>
+                                                <div className="space-y-2">
+                                                    {models.map((m, i) => (
+                                                        <div key={i} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                                                            <span className="font-medium">{m.name}</span>
+                                                            <button onClick={() => setModels(models.filter((_, idx) => idx !== i))} className="text-red-600"><Trash2 /></button>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+                                        <button onClick={handleTrain} disabled={training || models.length === 0} className="w-full bg-indigo-600 text-white py-3 rounded-lg hover:bg-indigo-700 font-medium disabled:bg-gray-400 flex items-center justify-center gap-2">
+                                            {training ? <><Loader2 /> Training...</> : <><Play /> Train Models</>}
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                        {activeTab === 'results' && <ResultsView results={results} taskType={taskType} />}
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<MLPlatform />);
+    </script>
+</body>
+</html>
